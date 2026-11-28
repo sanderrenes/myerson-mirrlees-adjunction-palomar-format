@@ -106,13 +106,13 @@ jobs:
           persist-credentials: false
       - name: Add swap for the doc-gen4 build
         # With DOCGEN_SRC=github doc-gen4 starts many srcUri.github jobs in parallel; on the 14 GB
-        # runner that ended with "out of memory (error 12)". Swap lets the peak pass.
+        # runner that ended with "out of memory (error 12)". Swap on the second disk (/mnt) lets the peak pass.
         run: |
           sudo swapoff -a || true
-          sudo fallocate -l 12G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 10G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
           free -h
       - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
         with:
