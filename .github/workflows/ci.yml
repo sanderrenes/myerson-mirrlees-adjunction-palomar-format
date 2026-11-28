@@ -104,16 +104,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Add swap for the doc-gen4 build
-        # With DOCGEN_SRC=github doc-gen4 starts many srcUri.github jobs in parallel; on the 14 GB
-        # runner that ended with "out of memory (error 12)". Swap on the second disk (/mnt) lets the peak pass.
-        run: |
-          sudo swapoff -a || true
-          sudo fallocate -l 10G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          free -h
       - uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596
         with:
           build: false
@@ -122,7 +112,9 @@ jobs:
         env:
           MATHLIB_NO_CACHE_ON_UPDATE: "1"
           DISABLE_EQUATIONS: "1"
-          DOCGEN_SRC: github
+          # `github` makes doc-gen4 run many srcUri.github jobs, and 11 of them failed with
+          # "resource exhausted (error code 12)" on the runner. `file` needs none of them and bundles the sources.
+          DOCGEN_SRC: file
         run: |
           set -o pipefail
           lake build MechDesigAdjointfunctor:docs 2>&1 | tee "$RUNNER_TEMP/docs-build.log" || {
