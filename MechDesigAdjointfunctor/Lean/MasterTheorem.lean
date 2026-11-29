@@ -6,6 +6,7 @@ public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -530,6 +531,73 @@ theorem surplus_split {A : Type*} [LinearOrder A]
   simp only [surplus]
   rw [hm θ, hm θ_min]
   linarith
+
+/-- **The envelope theorem in surplus form, without `hW` and without `hint`.**
+
+The same identity as `surplus_split`:
+
+  `V_m(θ) = V_m(θ_min) + ∫_{θ_min}^θ (∂v/∂s)(r.q s, s) ds`,
+
+but with two hypotheses fewer: no one-sided continuity `hW` of the envelope integrand, and no
+interval integrability `hint` of that integrand.
+
+*Proof.*  The surplus is Lipschitz (`surplus_lipschitzOn`), so it is absolutely continuous on
+`[θ_min, θ]`.  Mathlib's fundamental theorem of calculus for absolutely continuous functions
+then gives `∫ V' = V θ - V θ_min`.  It remains to show `V' = ∂_θ v(q x, ·)(x)` almost
+everywhere.  At every type `x > θ_min` where `V` is differentiable (almost every `x`, since `V`
+is absolutely continuous), the IC sandwich says that `V - v(q x, ·)` has a local minimum at `x`,
+so its derivative there is zero.  This is the classical envelope argument, and it needs no
+regularity of the allocation `q`.
+
+*What this shows.*  `hW` is needed for the **pointwise right derivative**
+(`surplus_hasDerivWithinAt`, which holds at every type) and not for the **integral form**.
+The Lipschitz hypothesis `hvLip` is still used: it is what makes the surplus absolutely
+continuous.  `hint` is not needed because the integral of the integrand equals the integral
+of `V'`, which is bounded by `L`.  The statement is proved for the same data as `surplus_split`
+so that it can replace it; no existing statement is changed. -/
+theorem surplus_split_without_hW {A : Type*} [LinearOrder A]
+    {v : A → ℝ → ℝ} {θ_min : ℝ} (hθ_pos : 0 < θ_min)
+    (r : MonotoneAlloc A)
+    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
+    (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
+    (L : NNReal)
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min)) :
+    ∀ θ, θ_min ≤ θ →
+      surplus m θ = surplus m θ_min + ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
+  intro θ hθ
+  have hLip := surplus_lipschitzOn m L hvLip
+  have hsub : Set.uIcc θ_min θ ⊆ Set.Ici θ_min := by
+    rw [Set.uIcc_of_le hθ]; exact Set.Icc_subset_Ici_self
+  have hAC : AbsolutelyContinuousOnInterval (surplus m) θ_min θ :=
+    (hLip.mono hsub).absolutelyContinuousOnInterval
+  have hFTC := hAC.integral_deriv_eq_sub
+  have hae : ∀ᵐ x, x ∈ Set.uIcc θ_min θ → DifferentiableAt ℝ (surplus m) x :=
+    hAC.ae_differentiableAt
+  have hcongr : ∫ x in θ_min..θ, deriv (surplus m) x =
+      ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
+    apply intervalIntegral.integral_congr_ae
+    filter_upwards [hae] with x hx hxI
+    rw [Set.uIoc_of_le hθ] at hxI
+    have hxmin : θ_min < x := hxI.1
+    have hx0 : 0 < x := lt_trans hθ_pos hxmin
+    have hxu : x ∈ Set.uIcc θ_min θ := by
+      rw [Set.uIcc_of_le hθ]; exact ⟨le_of_lt hxI.1, hxI.2⟩
+    have hdV := hx hxu
+    have hdv : DifferentiableAt ℝ (v (r.q x)) x :=
+      ((hdiff (r.q x)) x hx0).differentiableAt (IsOpen.mem_nhds isOpen_Ioi hx0)
+    -- the IC sandwich: `V - v (q x, ·)` is minimal at `x`
+    have hmin : IsLocalMin (fun y => surplus m y - v (r.q x) y) x := by
+      filter_upwards [Ioi_mem_nhds hxmin] with y hy
+      have hs := (surplus_ic_sandwich m (le_of_lt hxmin) (le_of_lt hy)).1
+      rw [hm x] at hs
+      show surplus m x - v (r.q x) x ≤ surplus m y - v (r.q x) y
+      linarith
+    have h0 := hmin.deriv_eq_zero
+    rw [deriv_fun_sub hdV hdv] at h0
+    show deriv (surplus m) x = deriv (v (r.q x)) x
+    linarith
+  rw [← hcongr, hFTC]
+  ring
 
 /-- **`T` is faithful** — immediate, since **Alloc** hom-sets are subsingletons. -/
 instance T_faithful {A : Type*} [LinearOrder A]
@@ -1206,6 +1274,33 @@ theorem masterTheorem_transferInvariance_impl {A : Type*} [LinearOrder A]
   obtain ⟨i⟩ := mech_iso_of_sameAlloc_sameRent hθ_pos r hint hdiff m₁ m₂ hm₁ hm₂
     L₁ hvLip₁ L₂ hvLip₂ hW hV₀
   exact fun θ hθ => transfer_eq_of_iso i θ hθ
+
+/-- **Transfer invariance without `hW` and without `hint`.**  The same conclusion as
+`masterTheorem_transferInvariance_impl` — two BIC-IR mechanisms with the same allocation and
+the same boundary rent have the same transfer at every physical type — with no regularity
+condition on the allocation rule.  The proof goes through `surplus_split_without_hW`, so it
+does not use `hW`.  In the Myerson setting this removes the right-continuity of `q` from
+revenue equivalence (see `Corollaries.revenueEquivalence_without_hW`). -/
+theorem transferInvariance_without_hW {A : Type*} [LinearOrder A]
+    {v : A → ℝ → ℝ} {θ_min : ℝ}
+    (hθ_pos : 0 < θ_min)
+    (r : MonotoneAlloc A)
+    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
+    (m₁ m₂ : ICIRMechanism A v θ_min)
+    (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
+    (L₁ : NNReal)
+    (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
+    (L₂ : NNReal)
+    (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
+    (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
+    ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ := by
+  intro θ hθ
+  have h1 := surplus_split_without_hW hθ_pos r hdiff m₁ hm₁ L₁ hvLip₁ θ hθ
+  have h2 := surplus_split_without_hW hθ_pos r hdiff m₂ hm₂ L₂ hvLip₂ θ hθ
+  have hV : surplus m₁ θ = surplus m₂ θ := by rw [h1, h2, hV₀]
+  simp only [surplus] at hV
+  rw [hm₁ θ, hm₂ θ] at hV
+  linarith
 
 /-- **Expected-revenue form.**  Integrate `masterTheorem_transferInvariance_impl` against any
 finite measure on types.  The measure is arbitrary and carries no hypotheses — it plays no role
