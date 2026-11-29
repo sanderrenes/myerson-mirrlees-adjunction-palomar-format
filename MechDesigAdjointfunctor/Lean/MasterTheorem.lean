@@ -25,9 +25,11 @@ transfer functor **T : AllocR → MechR** is left adjoint to the allocation func
 isomorphic to `T(q)`.
 
 Regularity is not decoration: an adjunction on all of **Mech** would have to assume the
-envelope conditions at every object, and `Corollaries.no_uniform_lipschitz` /
-`Corollaries.no_uniform_hW` prove that no such assumption can be satisfied in the Myerson
-setting.  See the design note on `adj_T_Q_impl`.
+envelope conditions at every object, and `Corollaries.no_uniform_lipschitz` proves that no
+such assumption can be satisfied in the Myerson setting.  Right-continuity of the allocation
+is *not* one of the conditions: the envelope theorem holds for every monotone allocation
+(`surplus_split`), and `Corollaries.no_uniform_hW` shows that right-continuity could not be
+assumed anyway.  See the design note on `adj_T_Q_impl`.
 
 ## Main declarations
 
@@ -402,7 +404,8 @@ The **upper** bound is a slope of `v(q y, ·)`, which the mean value theorem tur
 `∂_θ v(q y, ξ)` for some `ξ ∈ (θ, y)`; as `y ↓ θ` both `y` and `ξ` collapse to `θ`, so `hW`
 sends it to `D θ` as well.  Squeeze.
 
-**On `hW`.**  The framework's allocation space `A` carries no topology, so we cannot state
+**On `hW`.**  This theorem is the *pointwise* right derivative, and it is the only place `hW`
+is still used; the integral form (`surplus_split`) does not need it.  The framework's allocation space `A` carries no topology, so we cannot state
 "`q` is right-continuous" directly.  `hW` instead asks the *composite*
 `(s, u) ↦ ∂_θ v(q s, u)` to be continuous at `(θ, θ)` from the upper-right quadrant — which
 is exactly what the squeeze needs, and is strictly weaker than joint continuity plus
@@ -480,82 +483,28 @@ one-parameter family indexed by the boundary rent `V_m(θ_min)`; `T(r)` is the m
 rent `0`; IR says the rent is `≥ 0`; and revenue equivalence says the transfer depends on
 the mechanism only through the rent.
 
-**The envelope derivative is used one-sided, and it has to be.**  This proof takes only a
-*right* derivative of the surplus — `surplus_hasDerivWithinAt` supplies
-`HasDerivWithinAt … (Set.Ioi θ) θ`, together with continuity, and *both are derived from IC*,
-not assumed (there is no `hEnv` hypothesis).  A two-sided `HasDerivAt` would be **false** for
-the mechanisms that matter: a posted price with reserve `p` (`q θ = 1{p ≤ θ}`, monotone, IC,
-IR) has surplus `V θ = max (θ - p) 0`, which has a *kink* at `p` and no derivative there.
-The right derivative survives the kink — at `p` it is `1 = q p = D p` — so the envelope
-identity holds while two-sidedness does not.  Mathlib's `integral_eq_sub_of_hasDeriv_right`
-needs exactly this much.
-
-An earlier version assumed the derivative as a hypothesis; demanding `HasDerivAt` there would
-have excluded every auction with a reserve price and every allocation with a bunching region.
-`postedPrice_hasEnvelope` exhibits the mechanism that forced the issue. -/
-theorem surplus_split {A : Type*} [LinearOrder A]
-    {v : A → ℝ → ℝ} {θ_min : ℝ} (hθ_pos : 0 < θ_min)
-    (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
-    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
-    (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
-    (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
-    ∀ θ, θ_min ≤ θ →
-      surplus m θ = surplus m θ_min + ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
-  intro θ hθ
-  -- NOTHING about the surplus is assumed here.  Continuity comes from IC via the sandwich,
-  -- and the envelope derivative comes from IC via Milgrom–Segal.
-  have heq : (fun s => v (r.q s) s - m.mech.t s) = surplus m := by
-    funext s; simp only [surplus]; rw [hm s]
-  have hVcont : ContinuousOn (fun s => v (r.q s) s - m.mech.t s) (Set.Ici θ_min) := by
-    rw [heq]; exact surplus_continuousOn m L hvLip
-  have hEnv : ∀ x, θ_min ≤ x → HasDerivWithinAt (fun s => v (r.q s) s - m.mech.t s)
-      (typeDerivAlongAlloc v r x) (Set.Ioi x) x := by
-    intro x hx
-    rw [heq]
-    exact surplus_hasDerivWithinAt hθ_pos r hdiff m hm hx (hW x hx)
-  -- The integration range sits in the physical domain `[θ_min, ∞)`.
-  have hsub : Set.uIcc θ_min θ ⊆ Set.Ici θ_min := by
-    rw [Set.uIcc_of_le hθ]; exact Set.Icc_subset_Ici_self
-  have hFTC : ∫ s in θ_min..θ, typeDerivAlongAlloc v r s =
-          (v (r.q θ) θ - m.mech.t θ) - (v (r.q θ_min) θ_min - m.mech.t θ_min) := by
-    apply intervalIntegral.integral_eq_sub_of_hasDeriv_right (hVcont.mono hsub)
-    · intro s hs
-      have hs1 : θ_min < s := lt_of_le_of_lt (le_min (le_refl θ_min) hθ) hs.1
-      exact hEnv s (le_of_lt hs1)
-    · exact hint θ_min θ
-  simp only [surplus]
-  rw [hm θ, hm θ_min]
-  linarith
-
-/-- **The envelope theorem in surplus form, without `hW` and without `hint`.**
-
-The same identity as `surplus_split`:
-
-  `V_m(θ) = V_m(θ_min) + ∫_{θ_min}^θ (∂v/∂s)(r.q s, s) ds`,
-
-but with two hypotheses fewer: no one-sided continuity `hW` of the envelope integrand, and no
-interval integrability `hint` of that integrand.
+It holds for **every monotone allocation**: no right-continuity of `r.q`, and no
+integrability of the integrand.
 
 *Proof.*  The surplus is Lipschitz (`surplus_lipschitzOn`), so it is absolutely continuous on
 `[θ_min, θ]`.  Mathlib's fundamental theorem of calculus for absolutely continuous functions
 then gives `∫ V' = V θ - V θ_min`.  It remains to show `V' = ∂_θ v(q x, ·)(x)` almost
 everywhere.  At every type `x > θ_min` where `V` is differentiable (almost every `x`, since `V`
 is absolutely continuous), the IC sandwich says that `V - v(q x, ·)` has a local minimum at `x`,
-so its derivative there is zero.  This is the classical envelope argument, and it needs no
-regularity of the allocation `q`.
+so its derivative there is zero.  This is the classical envelope argument (Milgrom–Segal 2002),
+and it needs no regularity of the allocation `q`.
 
-*What this shows.*  `hW` is needed for the **pointwise right derivative**
-(`surplus_hasDerivWithinAt`, which holds at every type) and not for the **integral form**.
+**Almost everywhere is enough, and it is all that is true.**  The *pointwise* right derivative
+`V'₊(x) = ∂_θ v(q x, ·)(x)` needs right-continuity of `q` (`surplus_hasDerivWithinAt`), and
+fails without it: at the reserve of a posted price whose allocation jumps *up* just to the right
+of the reserve (`Corollaries.no_uniform_hW`), the right derivative is `1` while `q = 0`.  Such a
+failure is confined to the countably many jumps of a monotone `q`, which the integral does not
+see.  The allocation at a single type is payoff-irrelevant.
+
 The Lipschitz hypothesis `hvLip` is still used: it is what makes the surplus absolutely
-continuous.  `hint` is not needed because the integral of the integrand equals the integral
-of `V'`, which is bounded by `L`.  The statement is proved for the same data as `surplus_split`
-so that it can replace it; no existing statement is changed. -/
-theorem surplus_split_without_hW {A : Type*} [LinearOrder A]
+continuous.  Integrability of the integrand is not assumed: the integrand equals `V'` almost
+everywhere, and `V'` is bounded by `L`. -/
+theorem surplus_split {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ} (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
@@ -565,39 +514,23 @@ theorem surplus_split_without_hW {A : Type*} [LinearOrder A]
     ∀ θ, θ_min ≤ θ →
       surplus m θ = surplus m θ_min + ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
   intro θ hθ
-  have hLip := surplus_lipschitzOn m L hvLip
-  have hsub : Set.uIcc θ_min θ ⊆ Set.Ici θ_min := by
-    rw [Set.uIcc_of_le hθ]; exact Set.Icc_subset_Ici_self
   have hAC : AbsolutelyContinuousOnInterval (surplus m) θ_min θ :=
-    (hLip.mono hsub).absolutelyContinuousOnInterval
-  have hFTC := hAC.integral_deriv_eq_sub
-  have hae : ∀ᵐ x, x ∈ Set.uIcc θ_min θ → DifferentiableAt ℝ (surplus m) x :=
-    hAC.ae_differentiableAt
-  have hcongr : ∫ x in θ_min..θ, deriv (surplus m) x =
-      ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
-    apply intervalIntegral.integral_congr_ae
-    filter_upwards [hae] with x hx hxI
+    ((surplus_lipschitzOn m L hvLip).mono
+      (Set.uIcc_of_le hθ ▸ Set.Icc_subset_Ici_self)).absolutelyContinuousOnInterval
+  have h : ∀ᵐ x, x ∈ Set.uIoc θ_min θ → deriv (surplus m) x = typeDerivAlongAlloc v r x := by
+    filter_upwards [hAC.ae_differentiableAt] with x hdV hxI
+    have hdV := hdV (Set.uIoc_subset_uIcc hxI)
     rw [Set.uIoc_of_le hθ] at hxI
-    have hxmin : θ_min < x := hxI.1
-    have hx0 : 0 < x := lt_trans hθ_pos hxmin
-    have hxu : x ∈ Set.uIcc θ_min θ := by
-      rw [Set.uIcc_of_le hθ]; exact ⟨le_of_lt hxI.1, hxI.2⟩
-    have hdV := hx hxu
-    have hdv : DifferentiableAt ℝ (v (r.q x)) x :=
-      ((hdiff (r.q x)) x hx0).differentiableAt (IsOpen.mem_nhds isOpen_Ioi hx0)
+    have hdv := (hdiff (r.q x) x (hθ_pos.trans hxI.1)).differentiableAt
+      (Ioi_mem_nhds (hθ_pos.trans hxI.1))
     -- the IC sandwich: `V - v (q x, ·)` is minimal at `x`
     have hmin : IsLocalMin (fun y => surplus m y - v (r.q x) y) x := by
-      filter_upwards [Ioi_mem_nhds hxmin] with y hy
-      have hs := (surplus_ic_sandwich m (le_of_lt hxmin) (le_of_lt hy)).1
+      filter_upwards [Ioi_mem_nhds hxI.1] with y hy
+      have hs := (surplus_ic_sandwich m hxI.1.le hy.le).1
       rw [hm x] at hs
-      show surplus m x - v (r.q x) x ≤ surplus m y - v (r.q x) y
       linarith
-    have h0 := hmin.deriv_eq_zero
-    rw [deriv_fun_sub hdV hdv] at h0
-    show deriv (surplus m) x = deriv (v (r.q x)) x
-    linarith
-  rw [← hcongr, hFTC]
-  ring
+    exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hdV.hasDerivAt.sub hdv.hasDerivAt))
+  rw [← intervalIntegral.integral_congr_ae h, hAC.integral_deriv_eq_sub, add_sub_cancel]
 
 /-- **`T` is faithful** — immediate, since **Alloc** hom-sets are subsingletons. -/
 instance T_faithful {A : Type*} [LinearOrder A]
@@ -631,22 +564,22 @@ instance T_full {A : Type*} [LinearOrder A]
 
 **Why the adjunction lives on a subcategory.**  The counit `ε_m : T(Q(m)) ⟶ m` *is* the
 envelope theorem at `m`, and the envelope theorem is not available at every BIC-IR mechanism.
-It needs two things that BIC-IR alone does not give: the surplus must be continuous (which
+It needs one thing that BIC-IR alone does not give: the surplus must be continuous (which
 `surplus_lipschitzOn` derives from IC, but only once `v` is Lipschitz in the type along the
-allocations the mechanism uses), and the envelope integrand must be right-continuous along the
-allocation (`hW`).
+allocations the mechanism uses).  An earlier version also demanded that the envelope integrand
+be right-continuous along the allocation (`hW`); it does not need to be, because the envelope
+identity holds almost everywhere, which is all the integral form uses (`surplus_split`).
 
-Carrying those two conditions as hypotheses *universally quantified over the objects* — which
-is what an adjunction on all of **Mech** forces — makes the statement **vacuous**.  In the
-Myerson setting no such hypotheses can be satisfied:
+Carrying the Lipschitz condition as a hypothesis *universally quantified over the objects* —
+which is what an adjunction on all of **Mech** forces — makes the statement **vacuous**.  In
+the Myerson setting no such hypothesis can be satisfied:
 
 * `Corollaries.no_uniform_lipschitz` — constant allocations are BIC-IR at every level, so no
-  single Lipschitz constant serves every object;
-* `Corollaries.no_uniform_hW` — the *left*-continuous posted price is BIC-IR and its
-  allocation jumps the wrong way at the reserve.
+  single Lipschitz constant serves every object.
 
-Both are proved, not asserted.  Note the second is not repaired by bounding the allocation
-space: it is a statement about which monotone rules are admissible, not about their size.
+That is proved, not asserted.  (`Corollaries.no_uniform_hW` shows the same for the dropped
+right-continuity condition: the *left*-continuous posted price is BIC-IR and its allocation
+jumps the wrong way at the reserve.  It would have excluded valid mechanisms.)
 
 The fix is to say what the theorem was always about: the full subcategories of **regular**
 objects, on which the envelope theorem holds.  Regularity is a property of the *allocation
@@ -660,19 +593,17 @@ object, and nothing more.
 * `lip`: `v` is Lipschitz in the type along every allocation `r` prescribes.  With IC this
   gives continuity of the surplus (`surplus_lipschitzOn`).  The constant is existentially
   quantified, so regularity is a property of `r`, not extra data.
-* `cont`: the envelope integrand is continuous from the upper right at the diagonal — in the
-  Myerson setting, exactly right-continuity of `r.q` (see `PostedPrice.postedPrice_hW`).
 * `int`: the envelope integrand is interval integrable, so the transfer formula means
   something.
 
-All three are conditions on `r.q` alone.  That is what lets one predicate cut **Mech** and
+There is deliberately no continuity condition: the envelope theorem holds for every monotone
+allocation (`surplus_split`), so right-continuity is not part of regularity.
+
+Both are conditions on `r.q` alone.  That is what lets one predicate cut **Mech** and
 **Alloc** simultaneously. -/
 structure IsRegularAlloc {A : Type*} [LinearOrder A]
     (v : A → ℝ → ℝ) (θ_min : ℝ) (r : MonotoneAlloc A) : Prop where
   lip : ∃ L : NNReal, ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)
-  cont : ∀ θ, θ_min ≤ θ →
-    ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-      (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)
   int : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b
 
 /-- Regularity as a property of objects of **Alloc**. -/
@@ -778,7 +709,7 @@ noncomputable def adj_T_Q_impl {A : Type*} [LinearOrder A]
                   m.property.int hintC) θ ≤ surplus m.obj θ
             rw [surplus_Tmech]
             have hsplit := surplus_split hθ_pos ⟨m.obj.mech.q, m.obj.hMono⟩
-              m.property.int hdiff m.obj (fun _ => rfl) L hL m.property.cont θ hθ
+              hdiff m.obj (fun _ => rfl) L hL θ hθ
             have hIR : (0 : ℝ) ≤ surplus m.obj θ_min := m.obj.hIR
             rw [hsplit]
             linarith }
@@ -827,15 +758,12 @@ theorem Tmech_surplus_le {A : Type*} [LinearOrder A]
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ : ℝ, θ_min ≤ θ →
       surplus (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) θ ≤ surplus m θ := by
   intro θ hθ
   have hθ_pos' : 0 < θ := lt_of_lt_of_le hθ_pos hθ
-  rw [surplus_Tmech, surplus_split hθ_pos r hint hdiff m hm L hvLip hW θ hθ]
+  rw [surplus_Tmech, surplus_split hθ_pos r hdiff m hm L hvLip  θ hθ]
   have hIR : (0 : ℝ) ≤ surplus m θ_min := m.hIR
   linarith
 
@@ -852,14 +780,11 @@ theorem envelope_transfer_le {A : Type*} [LinearOrder A]
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ : ℝ, θ_min ≤ θ →
       m.mech.t θ ≤ (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.t θ := by
   intro θ hθ
-  have h := Tmech_surplus_le hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hW θ hθ
+  have h := Tmech_surplus_le hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip  θ hθ
   simp only [surplus] at h
   have hq : v (m.mech.q θ) θ = v (r.q θ) θ := by rw [hm θ]
   have hTq : (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.q θ = r.q θ := rfl
@@ -884,14 +809,11 @@ theorem envelope_transfer_shift {A : Type*} [LinearOrder A]
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ, θ_min ≤ θ → m.mech.t θ =
       (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.t θ - surplus m θ_min := by
   intro θ hθ
-  have h := surplus_split hθ_pos r hint hdiff m hm L hvLip hW θ hθ
+  have h := surplus_split hθ_pos r hdiff m hm L hvLip  θ hθ
   have hT := surplus_Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC θ
   have hTq : (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.q θ = r.q θ := rfl
   simp only [surplus] at h hT ⊢
@@ -911,13 +833,10 @@ theorem envelope_transfer_unique {A : Type*} [LinearOrder A]
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
     (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hBC : v (m.mech.q θ_min) θ_min = m.mech.t θ_min) :
     ∀ θ, θ_min ≤ θ → m.mech.t θ = (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.t θ := by
   intro θ hθ
-  have h := envelope_transfer_shift hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hW θ hθ
+  have h := envelope_transfer_shift hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip  θ hθ
   have h0 : surplus m θ_min = 0 := by simp only [surplus]; linarith [hBC]
   rw [h, h0, sub_zero]
 
@@ -943,14 +862,11 @@ theorem T_initial {A : Type*} [LinearOrder A]
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min)) :
     Nonempty (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC ⟶ m) ∧
     ∀ (f g : Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC ⟶ m), f = g := by
   refine ⟨⟨⟨fun θ => le_of_eq (hm θ).symm,
-      Tmech_surplus_le hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hW⟩⟩, ?_⟩
+      Tmech_surplus_le hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip⟩⟩, ?_⟩
   intro f g
   exact @Subsingleton.elim _ mechHom_subsingleton _ _
 
@@ -1039,20 +955,14 @@ theorem masterTheorem_rentExtraction_impl {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (Lr : NNReal) (hrLip : ∀ θ' : ℝ, LipschitzOnWith Lr (v (r.q θ')) (Set.Ici θ_min))
-    (hrW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (m : ICIRMechanism A v θ_min) (hle : ∀ θ, r.q θ ≤ m.mech.q θ)
     (hmInt : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v ⟨m.mech.q, m.hMono⟩)
       MeasureTheory.volume a b)
-    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hmW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (m.mech.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ, θ_min ≤ θ →
       surplus (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) θ ≤ surplus m θ := by
-  have hr : RegAlloc v θ_min r := ⟨⟨Lr, hrLip⟩, hrW, hint⟩
-  have hm : RegMech v θ_min m := ⟨⟨Lm, hmLip⟩, hmW, hmInt⟩
+  have hr : RegAlloc v θ_min r := ⟨⟨Lr, hrLip⟩, hint⟩
+  have hm : RegMech v θ_min m := ⟨⟨Lm, hmLip⟩, hmInt⟩
   exact Tmech_surplus_le_of_alloc_le hθ_pos hSC hD hD_Ioi hdiff hintC ⟨r, hr⟩ ⟨m, hm⟩ hle
 
 /-- The **zero-rent** property: the lowest type is left no surplus, `V(θ_min) = 0`.
@@ -1090,7 +1000,7 @@ and what Theorem 4.5(i) means, is uniqueness of the transfer on the physical dom
 what is proved here, and the work is done by the envelope theorem
 (`envelope_transfer_unique`, hence by IC) rather than by structure eta.
 
-The hypotheses `hvLip` and `hW` are conditions on the *fiber* — they mention only `r.q`, which
+The hypothesis `hvLip` is a condition on the *fiber* — they mention only `r.q`, which
 every mechanism in the fiber shares — so unlike the object-quantified versions discussed at
 `adj_T_Q_impl` they are satisfiable: `PostedPrice` discharges both.
 
@@ -1103,10 +1013,7 @@ theorem masterTheorem_existence_impl {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)) :
     ∃ m : ICIRMechanism A v θ_min,
       (m ∈ MechWithAlloc r ∧ ZeroRent m ∧
         ∀ θ, m.mech.t θ = transferFormula v θ_min (typeDerivAlongAlloc v r) r.q θ) ∧
@@ -1117,7 +1024,7 @@ theorem masterTheorem_existence_impl {A : Type*} [LinearOrder A]
   intro m' hm' hzero θ hθ
   -- Uniqueness is the only-if envelope theorem: IC forces the transfer once the rent is fixed.
   refine envelope_transfer_unique hθ_pos hSC hD_Ioi r hdiff hint hintC m' hm' L
-    (fun θ' => by rw [hm' θ']; exact hvLip θ') hW ?_ θ hθ
+    (fun θ' => by rw [hm' θ']; exact hvLip θ')  ?_ θ hθ
   have h : surplus m' θ_min = 0 := hzero
   simp only [surplus] at h
   linarith
@@ -1152,7 +1059,6 @@ gives equal surplus on all of `[θ_min, ∞)`; allocations agree by hypothesis. 
 def mechIso_of_sameAlloc_sameRent {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ} (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
     (m₁ m₂ : ICIRMechanism A v θ_min)
     (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
@@ -1160,16 +1066,13 @@ def mechIso_of_sameAlloc_sameRent {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     m₁ ≅ m₂ :=
   have hVeq : ∀ θ : ℝ, θ_min ≤ θ → surplus m₁ θ = surplus m₂ θ := by
     intro θ hθ
     have hθ_pos' : 0 < θ := lt_of_lt_of_le hθ_pos hθ
-    rw [surplus_split hθ_pos r hint hdiff m₁ hm₁ L₁ hvLip₁ hW θ hθ,
-        surplus_split hθ_pos r hint hdiff m₂ hm₂ L₂ hvLip₂ hW θ hθ, hV₀]
+    rw [surplus_split hθ_pos r hdiff m₁ hm₁ L₁ hvLip₁  θ hθ,
+        surplus_split hθ_pos r hdiff m₂ hm₂ L₂ hvLip₂  θ hθ, hV₀]
   have hqeq : ∀ θ, m₁.mech.q θ = m₂.mech.q θ := fun θ => by rw [hm₁ θ, hm₂ θ]
   { hom := ⟨fun θ => le_of_eq (hqeq θ), fun θ hθ => le_of_eq (hVeq θ hθ)⟩
     inv := ⟨fun θ => le_of_eq (hqeq θ).symm, fun θ hθ => le_of_eq (hVeq θ hθ).symm⟩
@@ -1180,7 +1083,6 @@ def mechIso_of_sameAlloc_sameRent {A : Type*} [LinearOrder A]
 theorem mech_iso_of_sameAlloc_sameRent {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ} (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
     (m₁ m₂ : ICIRMechanism A v θ_min)
     (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
@@ -1188,12 +1090,9 @@ theorem mech_iso_of_sameAlloc_sameRent {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     Nonempty (m₁ ≅ m₂) :=
-  ⟨mechIso_of_sameAlloc_sameRent hθ_pos r hint hdiff m₁ m₂ hm₁ hm₂ L₁ hvLip₁ L₂ hvLip₂ hW hV₀⟩
+  ⟨mechIso_of_sameAlloc_sameRent hθ_pos r hdiff m₁ m₂ hm₁ hm₂ L₁ hvLip₁ L₂ hvLip₂ hV₀⟩
 
 /-- **Theorem 4.5(ii) — Isomorphism**: every BIC-IR mechanism with allocation `r.q` and
 `V(θ_min) = 0` is isomorphic to `T(r)` in **Mech**.
@@ -1212,14 +1111,11 @@ theorem masterTheorem_isomorphism_impl {A : Type*} [LinearOrder A]
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
     (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     -- Boundary condition V(θ_min) = 0: normalises the surplus at the lowest type.
     (hBC : v (m.mech.q θ_min) θ_min = m.mech.t θ_min) :
     Nonempty (m ≅ Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) := by
   -- Transfers agree (revenue equivalence); allocations agree (hm); hence surpluses agree.
-  have ht := envelope_transfer_unique hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hW hBC
+  have ht := envelope_transfer_unique hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip  hBC
   have hqeq : ∀ θ, m.mech.q θ = (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC).mech.q θ :=
     fun θ => hm θ
   have hVeq : ∀ θ : ℝ, θ_min ≤ θ →
@@ -1253,11 +1149,9 @@ Note the hypothesis is `V₁(θ_min) = V₂(θ_min)`, not `= 0`: revenue equival
 quantified over a common `V₀`.)
 *Reference*: Theorem 4.5(iii); Myerson (1981), Theorem 2. -/
 theorem masterTheorem_transferInvariance_impl {A : Type*} [LinearOrder A]
-   
     {v : A → ℝ → ℝ} {θ_min : ℝ}
     (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
     (m₁ m₂ : ICIRMechanism A v θ_min)
     (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
@@ -1265,42 +1159,12 @@ theorem masterTheorem_transferInvariance_impl {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     -- RELAXED: equal boundary rent, not zero boundary rent.
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ := by
-  obtain ⟨i⟩ := mech_iso_of_sameAlloc_sameRent hθ_pos r hint hdiff m₁ m₂ hm₁ hm₂
-    L₁ hvLip₁ L₂ hvLip₂ hW hV₀
+  obtain ⟨i⟩ := mech_iso_of_sameAlloc_sameRent hθ_pos r hdiff m₁ m₂ hm₁ hm₂
+    L₁ hvLip₁ L₂ hvLip₂ hV₀
   exact fun θ hθ => transfer_eq_of_iso i θ hθ
-
-/-- **Transfer invariance without `hW` and without `hint`.**  The same conclusion as
-`masterTheorem_transferInvariance_impl` — two BIC-IR mechanisms with the same allocation and
-the same boundary rent have the same transfer at every physical type — with no regularity
-condition on the allocation rule.  The proof goes through `surplus_split_without_hW`, so it
-does not use `hW`.  In the Myerson setting this removes the right-continuity of `q` from
-revenue equivalence (see `Corollaries.revenueEquivalence_without_hW`). -/
-theorem transferInvariance_without_hW {A : Type*} [LinearOrder A]
-    {v : A → ℝ → ℝ} {θ_min : ℝ}
-    (hθ_pos : 0 < θ_min)
-    (r : MonotoneAlloc A)
-    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
-    (m₁ m₂ : ICIRMechanism A v θ_min)
-    (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
-    (L₁ : NNReal)
-    (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
-    (L₂ : NNReal)
-    (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
-    ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ := by
-  intro θ hθ
-  have h1 := surplus_split_without_hW hθ_pos r hdiff m₁ hm₁ L₁ hvLip₁ θ hθ
-  have h2 := surplus_split_without_hW hθ_pos r hdiff m₂ hm₂ L₂ hvLip₂ θ hθ
-  have hV : surplus m₁ θ = surplus m₂ θ := by rw [h1, h2, hV₀]
-  simp only [surplus] at hV
-  rw [hm₁ θ, hm₂ θ] at hV
-  linarith
 
 /-- **Expected-revenue form.**  Integrate `masterTheorem_transferInvariance_impl` against any
 finite measure on types.  The measure is arbitrary and carries no hypotheses — it plays no role
@@ -1338,17 +1202,14 @@ theorem transferInvariance_via_T {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     -- Both mechanisms are normalised: zero rent at the lowest type.
     (hBC₁ : v (m₁.mech.q θ_min) θ_min = m₁.mech.t θ_min)
     (hBC₂ : v (m₂.mech.q θ_min) θ_min = m₂.mech.t θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ := by
   obtain ⟨i₁⟩ := masterTheorem_isomorphism_impl hθ_pos hSC hD_Ioi r hdiff hint hintC m₁ hm₁
-    L₁ hvLip₁ hW hBC₁
+    L₁ hvLip₁ hBC₁
   obtain ⟨i₂⟩ := masterTheorem_isomorphism_impl hθ_pos hSC hD_Ioi r hdiff hint hintC m₂ hm₂
-    L₂ hvLip₂ hW hBC₂
+    L₂ hvLip₂ hBC₂
   -- m₁ ≅ T(r) ≅ m₂
   exact fun θ hθ => transfer_eq_of_iso (i₁ ≪≫ i₂.symm) θ hθ
 
@@ -1455,12 +1316,11 @@ theorem isIso_counit_iff_zeroRent {A : Type*} [LinearOrder A]
           hSurp := by
             intro θ hθ
             have hiso := mechIso_of_sameAlloc_sameRent hθ_pos ⟨m.obj.mech.q, m.obj.hMono⟩
-              m.property.int hdiff m.obj
+              hdiff m.obj
               (Tmech hθ_pos hSC hD_Ioi ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff m.property.int hintC)
               (fun _ => rfl) (fun _ => rfl)
               m.property.lip.choose m.property.lip.choose_spec
               m.property.lip.choose m.property.lip.choose_spec
-              m.property.cont
               (by
                 rw [zeroRent_Tmech hθ_pos hSC hD_Ioi ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff
                   m.property.int hintC]
@@ -1551,12 +1411,11 @@ noncomputable def equivAllocMech₀ {A : Type*} [LinearOrder A]
     -- Strip-the-rent is the identity on a zero-rent mechanism.  The Lipschitz constant is
     -- chosen from the object's regularity; the iso does not depend on which constant.
     (fun m => ObjectProperty.isoMk _ (mechIso_of_sameAlloc_sameRent hθ_pos
-      ⟨m.obj.mech.q, m.obj.hMono⟩ m.property.1.int hdiff
+      ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff
       (Tmech hθ_pos hSC hD_Ioi ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff m.property.1.int hintC)
       m.obj (fun _ => rfl) (fun _ => rfl)
       m.property.1.lip.choose m.property.1.lip.choose_spec
       m.property.1.lip.choose m.property.1.lip.choose_spec
-      m.property.1.cont
       -- both rents are zero: T(Q(m)) by construction, m by membership in Mech₀
       (by rw [zeroRent_Tmech hθ_pos hSC hD_Ioi ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff
             m.property.1.int hintC, m.property.2])))

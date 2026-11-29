@@ -160,8 +160,8 @@ lemma surplus_decomp (m : MechR A v θ_min) :
         surplus (Tmech hθ_pos hSC hD_Ioi ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff
           m.property.int hintC) θ := by
   intro θ hθ
-  rw [surplus_split hθ_pos ⟨m.obj.mech.q, m.obj.hMono⟩ m.property.int hdiff m.obj
-      (fun _ => rfl) m.property.lip.choose m.property.lip.choose_spec m.property.cont θ hθ,
+  rw [surplus_split hθ_pos ⟨m.obj.mech.q, m.obj.hMono⟩ hdiff m.obj
+      (fun _ => rfl) m.property.lip.choose m.property.lip.choose_spec θ hθ,
     surplus_Tmech]
   rfl
 

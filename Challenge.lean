@@ -19,10 +19,11 @@ function of the allocation (the Taxation Principle, Hammond–Rochet) and only t
 
 * `MechDesign.adj_T_Q` — The adjunction T ⊣ Q on the regular subcategories
   `AllocR`/`MechR` (Theorem 4.3).  The restriction to regular objects is not a
-  convenience: on all of **Mech** the hypotheses the envelope theorem needs at every
-  object cannot be satisfied, and the statement would be vacuous.  See
-  `MechDesign.Corollaries.no_uniform_lipschitz` and
-  `MechDesign.Corollaries.no_uniform_hW`.
+  convenience: on all of **Mech** the Lipschitz hypothesis the envelope theorem needs at
+  every object cannot be satisfied, and the statement would be vacuous.  See
+  `MechDesign.Corollaries.no_uniform_lipschitz`.  Right-continuity of the allocation is not
+  required (`MechDesign.surplus_split`); `MechDesign.Corollaries.no_uniform_hW` shows it could
+  not be assumed at every object either.
 
 ## References
 
@@ -41,14 +42,14 @@ open CategoryTheory MeasureTheory
 functor `T : AllocR → MechR` is left adjoint to the allocation functor `Q : MechR → AllocR`.
 
 Regularity (`IsRegularAlloc`) is what the envelope theorem consumes at an object: `v`
-Lipschitz in the type along the allocation, the envelope integrand right-continuous along the
-allocation and interval integrable.  It is a property of the allocation rule alone, so it cuts
+Lipschitz in the type along the allocation, and the envelope integrand interval integrable.
+No continuity of the allocation is needed: the envelope theorem holds almost everywhere, which
+is all the integral form uses.  It is a property of the allocation rule alone, so it cuts
 both categories at once.
 
 Stating this on all of **Mech** instead, with those conditions as hypotheses quantified over
-the objects, would be **vacuous** — see `Corollaries.no_uniform_lipschitz` and
-`Corollaries.no_uniform_hW`, which prove no such hypotheses can be satisfied in the Myerson
-setting.  `Corollaries.myersonAdjunction` instantiates the statement below, and
+the objects, would be **vacuous** — see `Corollaries.no_uniform_lipschitz`, which proves no
+such hypothesis can be satisfied in the Myerson setting.  `Corollaries.myersonAdjunction` instantiates the statement below, and
 `Corollaries.postedPriceObj` supplies an object. -/
 noncomputable def adj_T_Q {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} (θ_min : ℝ)
@@ -75,10 +76,7 @@ theorem masterTheorem_existence {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)) :
     ∃ m : ICIRMechanism A v θ_min,
       (m ∈ MechWithAlloc r ∧ ZeroRent m ∧
         ∀ θ, m.mech.t θ = transferFormula v θ_min (typeDerivAlongAlloc v r) r.q θ) ∧
@@ -98,9 +96,6 @@ theorem masterTheorem_isomorphism {A : Type*} [LinearOrder A]
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
     (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hBC : v (m.mech.q θ_min) θ_min = m.mech.t θ_min) :
     Nonempty (m ≅ Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) :=
   sorry
@@ -115,7 +110,6 @@ theorem masterTheorem_transferInvariance {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ}
     (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
     (m₁ m₂ : ICIRMechanism A v θ_min)
     (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
@@ -123,9 +117,6 @@ theorem masterTheorem_transferInvariance {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
   sorry
@@ -152,16 +143,10 @@ theorem masterTheorem_rentExtraction {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (Lr : NNReal) (hrLip : ∀ θ' : ℝ, LipschitzOnWith Lr (v (r.q θ')) (Set.Ici θ_min))
-    (hrW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (m : ICIRMechanism A v θ_min) (hle : ∀ θ, r.q θ ≤ m.mech.q θ)
     (hmInt : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v ⟨m.mech.q, m.hMono⟩)
       MeasureTheory.volume a b)
-    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hmW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (m.mech.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ, θ_min ≤ θ →
       surplus (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) θ ≤ surplus m θ :=
   sorry
@@ -211,18 +196,12 @@ theorem revenueEquivalence
     (m₁ m₂ : ICIRMechanism Myerson.MyersonAlloc Myerson.myersonValue θ_min)
     (hm₁_alloc : m₁ ∈ MechWithAlloc q₀)
     (hm₂_alloc : m₂ ∈ MechWithAlloc q₀)
-    (hint : ∀ a b, IntervalIntegrable
-      (typeDerivAlongAlloc Myerson.myersonValue q₀)
-      MeasureTheory.volume a b)
     (L₁ : NNReal)
     (hvLip₁ : ∀ θ' : ℝ,
       LipschitzOnWith L₁ (Myerson.myersonValue (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ,
       LipschitzOnWith L₂ (Myerson.myersonValue (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (Myerson.myersonValue (q₀.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
   sorry
