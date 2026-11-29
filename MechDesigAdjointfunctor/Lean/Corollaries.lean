@@ -241,6 +241,29 @@ theorem revenueEquivalence_impl
   masterTheorem_transferInvariance_impl hθ_pos q₀ hint Myerson.myerson_vDiff
     m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hW hV₀
 
+/-- **Revenue equivalence for every monotone allocation rule** — `revenueEquivalence_impl`
+without `hW` (right-continuity of the allocation rule) and without `hint`.  Two BIC-IR
+mechanisms with the same allocation rule `q₀` and the same boundary rent have the same
+transfer at every type.  The allocation rule only has to be monotone.  The proof is
+`transferInvariance_without_hW`; the hypotheses `hvLip₁`, `hvLip₂` stay (they hold for a
+bounded allocation, `myerson_lipschitz`). -/
+theorem revenueEquivalence_without_hW
+    (θ_min : ℝ) (hθ_pos : 0 < θ_min)
+    (q₀ : MonotoneAlloc Myerson.MyersonAlloc)
+    (m₁ m₂ : ICIRMechanism Myerson.MyersonAlloc Myerson.myersonValue θ_min)
+    (hm₁_alloc : m₁ ∈ MechWithAlloc q₀)
+    (hm₂_alloc : m₂ ∈ MechWithAlloc q₀)
+    (L₁ : NNReal)
+    (hvLip₁ : ∀ θ' : ℝ,
+      LipschitzOnWith L₁ (Myerson.myersonValue (m₁.mech.q θ')) (Set.Ici θ_min))
+    (L₂ : NNReal)
+    (hvLip₂ : ∀ θ' : ℝ,
+      LipschitzOnWith L₂ (Myerson.myersonValue (m₂.mech.q θ')) (Set.Ici θ_min))
+    (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
+    ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
+  transferInvariance_without_hW hθ_pos q₀ Myerson.myerson_vDiff
+    m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hV₀
+
 /-- **Myerson expected revenue formula**: for any BIC-IR mechanism with allocation `q`
 and `V(0) = 0`, expected revenue equals expected virtual surplus.
 
