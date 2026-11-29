@@ -514,39 +514,23 @@ theorem surplus_split {A : Type*} [LinearOrder A]
     ∀ θ, θ_min ≤ θ →
       surplus m θ = surplus m θ_min + ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
   intro θ hθ
-  have hLip := surplus_lipschitzOn m L hvLip
-  have hsub : Set.uIcc θ_min θ ⊆ Set.Ici θ_min := by
-    rw [Set.uIcc_of_le hθ]; exact Set.Icc_subset_Ici_self
   have hAC : AbsolutelyContinuousOnInterval (surplus m) θ_min θ :=
-    (hLip.mono hsub).absolutelyContinuousOnInterval
-  have hFTC := hAC.integral_deriv_eq_sub
-  have hae : ∀ᵐ x, x ∈ Set.uIcc θ_min θ → DifferentiableAt ℝ (surplus m) x :=
-    hAC.ae_differentiableAt
-  have hcongr : ∫ x in θ_min..θ, deriv (surplus m) x =
-      ∫ s in θ_min..θ, typeDerivAlongAlloc v r s := by
-    apply intervalIntegral.integral_congr_ae
-    filter_upwards [hae] with x hx hxI
+    ((surplus_lipschitzOn m L hvLip).mono
+      (Set.uIcc_of_le hθ ▸ Set.Icc_subset_Ici_self)).absolutelyContinuousOnInterval
+  have h : ∀ᵐ x, x ∈ Set.uIoc θ_min θ → deriv (surplus m) x = typeDerivAlongAlloc v r x := by
+    filter_upwards [hAC.ae_differentiableAt] with x hdV hxI
+    have hdV := hdV (Set.uIoc_subset_uIcc hxI)
     rw [Set.uIoc_of_le hθ] at hxI
-    have hxmin : θ_min < x := hxI.1
-    have hx0 : 0 < x := lt_trans hθ_pos hxmin
-    have hxu : x ∈ Set.uIcc θ_min θ := by
-      rw [Set.uIcc_of_le hθ]; exact ⟨le_of_lt hxI.1, hxI.2⟩
-    have hdV := hx hxu
-    have hdv : DifferentiableAt ℝ (v (r.q x)) x :=
-      ((hdiff (r.q x)) x hx0).differentiableAt (IsOpen.mem_nhds isOpen_Ioi hx0)
+    have hdv := (hdiff (r.q x) x (hθ_pos.trans hxI.1)).differentiableAt
+      (Ioi_mem_nhds (hθ_pos.trans hxI.1))
     -- the IC sandwich: `V - v (q x, ·)` is minimal at `x`
     have hmin : IsLocalMin (fun y => surplus m y - v (r.q x) y) x := by
-      filter_upwards [Ioi_mem_nhds hxmin] with y hy
-      have hs := (surplus_ic_sandwich m (le_of_lt hxmin) (le_of_lt hy)).1
+      filter_upwards [Ioi_mem_nhds hxI.1] with y hy
+      have hs := (surplus_ic_sandwich m hxI.1.le hy.le).1
       rw [hm x] at hs
-      show surplus m x - v (r.q x) x ≤ surplus m y - v (r.q x) y
       linarith
-    have h0 := hmin.deriv_eq_zero
-    rw [deriv_fun_sub hdV hdv] at h0
-    show deriv (surplus m) x = deriv (v (r.q x)) x
-    linarith
-  rw [← hcongr, hFTC]
-  ring
+    exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hdV.hasDerivAt.sub hdv.hasDerivAt))
+  rw [← intervalIntegral.integral_congr_ae h, hAC.integral_deriv_eq_sub, add_sub_cancel]
 
 /-- **`T` is faithful** — immediate, since **Alloc** hom-sets are subsingletons. -/
 instance T_faithful {A : Type*} [LinearOrder A]
