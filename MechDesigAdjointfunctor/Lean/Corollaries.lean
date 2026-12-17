@@ -215,9 +215,6 @@ theorem revenueEquivalence_impl
     (m₁ m₂ : ICIRMechanism Myerson.MyersonAlloc Myerson.myersonValue θ_min)
     (hm₁_alloc : m₁ ∈ MechWithAlloc q₀)
     (hm₂_alloc : m₂ ∈ MechWithAlloc q₀)
-    (hint : ∀ a b, IntervalIntegrable
-      (typeDerivAlongAlloc Myerson.myersonValue q₀)
-      MeasureTheory.volume a b)
     -- Continuity is NOT assumed: it is derived from IC, given that the value function is
     -- Lipschitz in the type along each allocation the mechanism uses.  Discharged for
     -- Myerson by `myerson_lipschitz` whenever the allocation is bounded.
@@ -227,41 +224,11 @@ theorem revenueEquivalence_impl
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ,
       LipschitzOnWith L₂ (Myerson.myersonValue (m₂.mech.q θ')) (Set.Ici θ_min))
-    -- The envelope condition is NO LONGER ASSUMED — it is derived from IC (Milgrom–Segal).
-    -- What remains is `hW`, which in the Myerson setting (`∂v/∂θ = a`) is exactly
-    -- **right-continuity of the allocation rule**.  The posted price satisfies it:
-    -- see `PostedPrice.postedPrice_hW`.
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (Myerson.myersonValue (q₀.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     -- RELAXED boundary condition: the two mechanisms leave the lowest type the SAME rent.
     -- (Revenue equivalence needs equal rent, not zero rent.)
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
-  masterTheorem_transferInvariance_impl hθ_pos q₀ hint Myerson.myerson_vDiff
-    m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hW hV₀
-
-/-- **Revenue equivalence for every monotone allocation rule** — `revenueEquivalence_impl`
-without `hW` (right-continuity of the allocation rule) and without `hint`.  Two BIC-IR
-mechanisms with the same allocation rule `q₀` and the same boundary rent have the same
-transfer at every type.  The allocation rule only has to be monotone.  The proof is
-`transferInvariance_without_hW`; the hypotheses `hvLip₁`, `hvLip₂` stay (they hold for a
-bounded allocation, `myerson_lipschitz`). -/
-theorem revenueEquivalence_without_hW
-    (θ_min : ℝ) (hθ_pos : 0 < θ_min)
-    (q₀ : MonotoneAlloc Myerson.MyersonAlloc)
-    (m₁ m₂ : ICIRMechanism Myerson.MyersonAlloc Myerson.myersonValue θ_min)
-    (hm₁_alloc : m₁ ∈ MechWithAlloc q₀)
-    (hm₂_alloc : m₂ ∈ MechWithAlloc q₀)
-    (L₁ : NNReal)
-    (hvLip₁ : ∀ θ' : ℝ,
-      LipschitzOnWith L₁ (Myerson.myersonValue (m₁.mech.q θ')) (Set.Ici θ_min))
-    (L₂ : NNReal)
-    (hvLip₂ : ∀ θ' : ℝ,
-      LipschitzOnWith L₂ (Myerson.myersonValue (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
-    ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
-  transferInvariance_without_hW hθ_pos q₀ Myerson.myerson_vDiff
+  masterTheorem_transferInvariance_impl hθ_pos q₀ Myerson.myerson_vDiff
     m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hV₀
 
 /-- **Myerson expected revenue formula**: for any BIC-IR mechanism with allocation `q`
@@ -313,9 +280,6 @@ theorem mirrlees_transferInvariance_impl
     (m₁ m₂ : ICIRMechanism ℝ (Mirrlees.mirrleesValue h g) θ_min)
     (hm₁_alloc : ∀ θ, m₁.mech.q θ = q₀.q θ)
     (hm₂_alloc : ∀ θ, m₂.mech.q θ = q₀.q θ)
-    (hint : ∀ a b, IntervalIntegrable
-      (typeDerivAlongAlloc (Mirrlees.mirrleesValue h g) q₀)
-      MeasureTheory.volume a b)
     -- Continuity is NOT assumed: it is derived from IC, given Lipschitz-in-the-type.
     -- Discharged by `mirrlees_lipschitz`: `∂v/∂θ = h y + (y/θ²)·g'(y/θ)` is bounded on
     -- `[θ_min, ∞)` for each income, uniformly so once incomes are bounded.
@@ -325,20 +289,12 @@ theorem mirrlees_transferInvariance_impl
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ,
       LipschitzOnWith L₂ (Mirrlees.mirrleesValue h g (m₂.mech.q θ')) (Set.Ici θ_min))
-    -- The envelope condition is NO LONGER ASSUMED — it is derived from IC (Milgrom–Segal).
-    -- `hW` asks the composite `(s,u) ↦ ∂v/∂θ (y(s), u)` to be continuous from the upper
-    -- right at the diagonal: the income schedule must be right-continuous, and `∂v/∂θ`
-    -- jointly continuous — both standard, and both hold at a bunching region.
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt
-        (fun p : ℝ × ℝ => deriv (Mirrlees.mirrleesValue h g (q₀.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     -- RELAXED boundary condition: identical rent at the lowest type (a common `V₀`),
     -- matching what `mirrlees_unique_from_IC` already assumed.
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
-  masterTheorem_transferInvariance_impl hθ_pos q₀ hint (Mirrlees.mirrlees_vDiff h g hh hg)
-    m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hW hV₀
+  masterTheorem_transferInvariance_impl hθ_pos q₀ (Mirrlees.mirrlees_vDiff h g hh hg)
+    m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hV₀
 
 /-! ### 5.2b The posted price — why the envelope hypothesis must be one-sided
 
@@ -515,7 +471,9 @@ end PostedPrice
 /-! ### 5.4 Why the adjunction lives on the regular subcategory
 
 Two theorems, not two remarks.  They show that the object-quantified regularity hypotheses an
-adjunction on all of **Mech** would need are **unsatisfiable** in the Myerson setting — so a
+adjunction on all of **Mech** would need are **unsatisfiable** in the Myerson setting (only the
+first, Lipschitz, is still a regularity hypothesis; the second, right-continuity, has been
+dropped from `IsRegularAlloc` because the envelope theorem does not need it) — so a
 `T ⊣ Q` carrying them would be vacuously true exactly where it is supposed to say something.
 This is what `adj_T_Q_impl` avoids by cutting to `AllocR`/`MechR`, and it is why regularity is
 a property of objects rather than a global hypothesis. -/
@@ -592,7 +550,7 @@ In the Myerson setting `hW` is right-continuity of the allocation rule, and
 reserve while taking the lower value at it.  So the envelope hypothesis, quantified over
 objects, is unsatisfiable.
 
-Note what this rules out: unlike `no_uniform_lipschitz`, this failure is **not** repaired by
+Note what this rules out: it is the reason the pointwise right derivative needs `hW` while the integral form does not (`surplus_split`).  Unlike `no_uniform_lipschitz`, this failure is **not** repaired by
 bounding the allocation space — the allocation here already takes only the values `0` and `1`.
 It is a statement about which monotone rules **Mech** admits, and the only fix is to admit
 fewer of them. -/
@@ -647,26 +605,22 @@ theorem myerson_intC (a : Myerson.MyersonAlloc) (b c : ℝ) :
   exact intervalIntegrable_const
 
 /-- **A Myerson allocation is regular** as soon as it is bounded by `1` (an allocation
-*probability*) and right-continuous.  Both are conditions the economics supplies. -/
+*probability*).  Nothing else is needed: right-continuity is not part of regularity. -/
 theorem myersonRegular {θ_min : ℝ} (r : MonotoneAlloc Myerson.MyersonAlloc)
-    (hbdd : ∀ θ, |r.q θ| ≤ 1)
-    (hrc : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (Myerson.myersonValue (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hbdd : ∀ θ, |r.q θ| ≤ 1) :
     IsRegularAlloc Myerson.myersonValue θ_min r where
   lip := ⟨1, fun θ' => myerson_lipschitz (hbdd θ') _⟩
-  cont := hrc
   int := myerson_int r
 
 /-- **The reserve-price auction is an object of `AllocR`.**  Bounded by construction,
-right-continuous by `PostedPrice.postedPrice_hW`, integrable by monotonicity.  This is the
+integrable by monotonicity.  (It is also right-continuous, `PostedPrice.postedPrice_hW`, but
+regularity no longer asks for that.)  This is the
 witness that the regular subcategory is not empty — and it is the mechanism the two-sided
 envelope hypothesis used to exclude (`PostedPrice.postedPrice_not_hasDerivAt`). -/
 theorem postedPriceReg {θ_min : ℝ} (p : ℝ) :
     IsRegularAlloc Myerson.myersonValue θ_min
       ⟨PostedPrice.alloc p, PostedPrice.alloc_mono⟩ :=
   myersonRegular _ (fun θ => by simp only [PostedPrice.alloc]; split_ifs <;> norm_num)
-    (fun θ _ => PostedPrice.postedPrice_hW θ)
 
 /-- `T(r)` at the posted price: an object of `MechR`, i.e. of the category the adjunction is
 about. -/

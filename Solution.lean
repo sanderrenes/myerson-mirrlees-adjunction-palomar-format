@@ -28,14 +28,14 @@ open CategoryTheory MeasureTheory
 functor `T : AllocR → MechR` is left adjoint to the allocation functor `Q : MechR → AllocR`.
 
 Regularity (`IsRegularAlloc`) is what the envelope theorem consumes at an object: `v`
-Lipschitz in the type along the allocation, the envelope integrand right-continuous along the
-allocation and interval integrable.  It is a property of the allocation rule alone, so it cuts
+Lipschitz in the type along the allocation, and the envelope integrand interval integrable.
+No continuity of the allocation is needed: the envelope theorem holds almost everywhere, which
+is all the integral form uses.  It is a property of the allocation rule alone, so it cuts
 both categories at once.
 
 Stating this on all of **Mech** instead, with those conditions as hypotheses quantified over
-the objects, would be **vacuous** — see `Corollaries.no_uniform_lipschitz` and
-`Corollaries.no_uniform_hW`, which prove no such hypotheses can be satisfied in the Myerson
-setting.  `Corollaries.myersonAdjunction` instantiates the statement below, and
+the objects, would be **vacuous** — see `Corollaries.no_uniform_lipschitz`, which proves no
+such hypothesis can be satisfied in the Myerson setting.  `Corollaries.myersonAdjunction` instantiates the statement below, and
 `Corollaries.postedPriceObj` supplies an object. -/
 noncomputable def adj_T_Q {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} (θ_min : ℝ)
@@ -57,8 +57,8 @@ structural uniqueness is false.  The content is the envelope theorem, i.e. IC.
 
 Hypotheses: single crossing `hSC` on `D ⊇ (0,∞)`; differentiability `hdiff` of `v` in the
 type on `(0,∞)`; interval integrability `hint`/`hintC`; and, on the fiber `r.q`, a
-Lipschitz-in-type bound `hvLip` and one-sided continuity `hW` of the envelope integrand
-(these mention only `r.q`, so — unlike object-quantified versions — they are satisfiable). -/
+Lipschitz-in-type bound `hvLip` (this mentions only `r.q`, so — unlike the object-quantified
+version — it is satisfiable).  No continuity of the allocation is assumed. -/
 theorem masterTheorem_existence {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ}
     (hθ_pos : 0 < θ_min) {D : Set ℝ} (hSC : SingleCrossing v D) (hD_Ioi : Set.Ioi 0 ⊆ D)
@@ -67,16 +67,13 @@ theorem masterTheorem_existence {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (L : NNReal)
-    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)) :
     ∃ m : ICIRMechanism A v θ_min,
       (m ∈ MechWithAlloc r ∧ ZeroRent m ∧
         ∀ θ, m.mech.t θ = transferFormula v θ_min (typeDerivAlongAlloc v r) r.q θ) ∧
       ∀ m' : ICIRMechanism A v θ_min, m' ∈ MechWithAlloc r → ZeroRent m' →
         ∀ θ, θ_min ≤ θ → m'.mech.t θ = m.mech.t θ :=
-  masterTheorem_existence_impl hθ_pos hSC hD_Ioi r hdiff hint hintC L hvLip hW
+  masterTheorem_existence_impl hθ_pos hSC hD_Ioi r hdiff hint hintC L hvLip
 
 /-- **Theorem 4.5(ii) — Isomorphism**: every BIC-IR mechanism `m` with allocation `r.q` and
 zero boundary rent (`hBC : v (q θ_min) θ_min = t θ_min`) is isomorphic in **Mech** to `T(r)`.
@@ -84,8 +81,8 @@ Under the surplus order this one statement already carries the economics — an 
 forces equal transfers (`transfer_eq_of_iso`).
 
 Hypotheses beyond `hm`, `hBC`: single crossing `hSC`, differentiability `hdiff`, interval
-integrability `hint`/`hintC`, the Lipschitz-in-type bound `hvLip` on `m`'s allocation, and
-one-sided continuity `hW` of the envelope integrand along `r.q`. -/
+integrability `hint`/`hintC`, and the Lipschitz-in-type bound `hvLip` on `m`'s allocation.  No continuity of the
+allocation is assumed. -/
 theorem masterTheorem_isomorphism {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ}
     (hθ_pos : 0 < θ_min) {D : Set ℝ} (hSC : SingleCrossing v D) (hD_Ioi : Set.Ioi 0 ⊆ D)
@@ -96,12 +93,9 @@ theorem masterTheorem_isomorphism {A : Type*} [LinearOrder A]
     (m : ICIRMechanism A v θ_min) (hm : m ∈ MechWithAlloc r)
     (L : NNReal)
     (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hBC : v (m.mech.q θ_min) θ_min = m.mech.t θ_min) :
     Nonempty (m ≅ Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) :=
-  masterTheorem_isomorphism_impl hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hW hBC
+  masterTheorem_isomorphism_impl hθ_pos hSC hD_Ioi r hdiff hint hintC m hm L hvLip hBC
 
 /-- **Theorem 4.5(iii) — Transfer Invariance**: any two BIC-IR mechanisms with the same
 allocation rule and the **same boundary rent** charge the same transfer at every physical type.
@@ -111,14 +105,12 @@ form follows by integrating it against any finite measure (`transferInvariance_i
 distributional hypothesis enters anywhere.
 
 Hypotheses: `hm₁`, `hm₂` (both allocations equal `r.q`) and `hV₀` (equal boundary rent — not
-zero rent); plus differentiability `hdiff`, interval integrability `hint`, Lipschitz-in-type
-bounds `hvLip₁`/`hvLip₂`, and one-sided continuity `hW` of the envelope integrand along `r.q`.
-No single crossing and no IR are used. -/
+zero rent); plus differentiability `hdiff` and Lipschitz-in-type bounds `hvLip₁`/`hvLip₂`.
+No single crossing, no IR, no integrability and no continuity of the allocation are used. -/
 theorem masterTheorem_transferInvariance {A : Type*} [LinearOrder A]
     {v : A → ℝ → ℝ} {θ_min : ℝ}
     (hθ_pos : 0 < θ_min)
     (r : MonotoneAlloc A)
-    (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
     (m₁ m₂ : ICIRMechanism A v θ_min)
     (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
@@ -126,12 +118,9 @@ theorem masterTheorem_transferInvariance {A : Type*} [LinearOrder A]
     (hvLip₁ : ∀ θ' : ℝ, LipschitzOnWith L₁ (v (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ, LipschitzOnWith L₂ (v (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
-  masterTheorem_transferInvariance_impl hθ_pos r hint hdiff m₁ m₂ hm₁ hm₂ L₁ hvLip₁ L₂ hvLip₂ hW hV₀
+  masterTheorem_transferInvariance_impl hθ_pos r hdiff m₁ m₂ hm₁ hm₂ L₁ hvLip₁ L₂ hvLip₂ hV₀
 
 /-- **Rent extraction / pointwise revenue maximality** (Corollary 4.4, cross-fiber form):
 fix a monotone allocation `r`.  Among **all** BIC-IR mechanisms whose allocation rule
@@ -155,20 +144,14 @@ theorem masterTheorem_rentExtraction {A : Type*} [LinearOrder A]
     (hint : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v r) MeasureTheory.volume a b)
     (hintC : ∀ (a : A) b c, IntervalIntegrable (deriv (v a)) MeasureTheory.volume b c)
     (Lr : NNReal) (hrLip : ∀ θ' : ℝ, LipschitzOnWith Lr (v (r.q θ')) (Set.Ici θ_min))
-    (hrW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (r.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (m : ICIRMechanism A v θ_min) (hle : ∀ θ, r.q θ ≤ m.mech.q θ)
     (hmInt : ∀ a b, IntervalIntegrable (typeDerivAlongAlloc v ⟨m.mech.q, m.hMono⟩)
       MeasureTheory.volume a b)
-    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min))
-    (hmW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (v (m.mech.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ)) :
+    (Lm : NNReal) (hmLip : ∀ θ' : ℝ, LipschitzOnWith Lm (v (m.mech.q θ')) (Set.Ici θ_min)) :
     ∀ θ, θ_min ≤ θ →
       surplus (Tmech hθ_pos hSC hD_Ioi r hdiff hint hintC) θ ≤ surplus m θ :=
   masterTheorem_rentExtraction_impl hθ_pos hSC hD hD_Ioi r hdiff hint hintC
-    Lr hrLip hrW m hle hmInt Lm hmLip hmW
+    Lr hrLip m hle hmInt Lm hmLip
 
 /-- **Product decomposition** `MechR ≌ AllocR × ℝ≥0`: the fibre of `Q` over an allocation is a
 ray indexed by the rent `V_m(θ_min) ≥ 0`, and the order on **MechR** is the product order.
@@ -212,30 +195,24 @@ equal-expected-revenue form — `transferInvariance_integral`; no distributional
 enters.)
 
 Hypotheses: value function `θ·q` (Myerson); Lipschitz-in-type bounds `hvLip₁`, `hvLip₂` on
-the allocations the two mechanisms use, and one-sided continuity `hW` of the envelope
-integrand along `q₀` (continuity and the envelope derivative of the surplus are *derived*
-from IC, not assumed); interval integrability `hint`. -/
+the allocations the two mechanisms use (continuity and the envelope derivative of the surplus
+are *derived* from IC, not assumed).  The allocation `q₀` only has to be monotone: no
+right-continuity and no integrability hypothesis. -/
 theorem revenueEquivalence
     (θ_min : ℝ) (hθ_pos : 0 < θ_min)
     (q₀ : MonotoneAlloc Myerson.MyersonAlloc)
     (m₁ m₂ : ICIRMechanism Myerson.MyersonAlloc Myerson.myersonValue θ_min)
     (hm₁_alloc : m₁ ∈ MechWithAlloc q₀)
     (hm₂_alloc : m₂ ∈ MechWithAlloc q₀)
-    (hint : ∀ a b, IntervalIntegrable
-      (typeDerivAlongAlloc Myerson.myersonValue q₀)
-      MeasureTheory.volume a b)
     (L₁ : NNReal)
     (hvLip₁ : ∀ θ' : ℝ,
       LipschitzOnWith L₁ (Myerson.myersonValue (m₁.mech.q θ')) (Set.Ici θ_min))
     (L₂ : NNReal)
     (hvLip₂ : ∀ θ' : ℝ,
       LipschitzOnWith L₂ (Myerson.myersonValue (m₂.mech.q θ')) (Set.Ici θ_min))
-    (hW : ∀ θ, θ_min ≤ θ →
-      ContinuousWithinAt (fun p : ℝ × ℝ => deriv (Myerson.myersonValue (q₀.q p.1)) p.2)
-        (Set.Ici θ ×ˢ Set.Ici θ) (θ, θ))
     (hV₀ : surplus m₁ θ_min = surplus m₂ θ_min) :
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
-  Corollaries.revenueEquivalence_impl θ_min hθ_pos q₀ m₁ m₂ hm₁_alloc hm₂_alloc hint L₁ hvLip₁ L₂ hvLip₂ hW hV₀
+  Corollaries.revenueEquivalence_impl θ_min hθ_pos q₀ m₁ m₂ hm₁_alloc hm₂_alloc L₁ hvLip₁ L₂ hvLip₂ hV₀
 
 /-- **Mirrlees Taxation Principle** (Hammond 1979; Rochet 1985): an IC mechanism is a
 nonlinear tax schedule.  There is a schedule `T` on incomes with `t(θ) = T(y(θ))` at every

@@ -166,8 +166,10 @@ flowchart TD
   (results 2–4), and `revenueEquivalence` (result 5) is its Myerson instance;
   `mirrlees_transferInvariance_impl` is the same call in the Mirrlees setting.
 - `adj_T_Q` (result 1) is `TR ⊣ QR` on the regular subcategories `AllocR` /
-  `MechR`; `no_uniform_lipschitz` and `no_uniform_hW` are why it must be stated
-  there rather than on all of **Mech**.
+  `MechR`; `no_uniform_lipschitz` is why it must be stated there rather than on
+  all of **Mech**. Right-continuity of the allocation is not part of regularity:
+  the envelope theorem holds for every monotone allocation, and `no_uniform_hW`
+  shows it could not be assumed at every object anyway.
 - `masterTheorem_rentExtraction` (result 7) transposes an **Alloc**-morphism
   across `adj_T_Q` to bound `V_{T(r)} ≤ V_m` across the whole up-set of `r` — the
   only advertised result that consumes the adjunction.
@@ -206,8 +208,8 @@ flowchart TD
   Neither ⟨5⟩ nor ⟨6⟩ uses `adj_T_Q`; the categorical fact they do use is that an
   iso in **MechR** forces equal transfers. `adj_T_Q` is stated on the *regular*
   subcategories `AllocR` / `MechR` rather than all of **Mech** because
-  `no_uniform_lipschitz` and `no_uniform_hW` prove that the envelope-theorem
-  hypotheses, if quantified over every object of **Mech**, cannot all be
+  `no_uniform_lipschitz` proves that the Lipschitz hypothesis of the
+  envelope theorem, if quantified over every object of **Mech**, cannot be
   satisfied — the statement would be vacuous. `Corollaries.myersonAdjunction`
   instantiates it and `Corollaries.postedPriceObj` supplies an object, so the
   statement has content.
