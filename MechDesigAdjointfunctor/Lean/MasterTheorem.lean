@@ -870,8 +870,8 @@ theorem T_initial {A : Type*} [LinearOrder A]
   intro f g
   exact @Subsingleton.elim _ mechHom_subsingleton _ _
 
-/-- **`T(r)` is the surplus-minimal — hence revenue-maximal — admissible mechanism across
-the whole up-set of `r`, obtained by *consuming* the adjunction `adj_T_Q_impl`.**
+/-- **`T(r)` is the surplus-minimal admissible mechanism across the whole up-set of `r`,
+obtained by *consuming* the adjunction `adj_T_Q_impl`.**
 
 `Tmech_surplus_le` and `T_initial` are *fiberwise*: they compare `T(r)` only with mechanisms
 whose allocation is exactly `r.q`.  The adjunction gives strictly more.  A morphism
@@ -885,8 +885,14 @@ produces a morphism `T(r) ⟶ m` in `MechR`, whose surplus component is
 
 for **every** regular BIC-IR mechanism `m` with `r.q ≤ q_m` — not only for `q_m = r.q`.
 That extra reach is exactly the universal property over fiberwise initiality: `T(r)` is the
-pointwise surplus-minimal point of the entire order-filter above `r`, so among admissible
-mechanisms whose allocation dominates `r` it extracts the most revenue at every type.
+pointwise surplus-minimal point of the entire order-filter above `r`: no admissible mechanism
+whose allocation dominates `r` leaves any type less surplus.
+
+**Least surplus is not greatest revenue.**  The transfer is `t = v (q θ) θ - V θ`.  Within one
+fiber the first term is common to all mechanisms, so least surplus means largest transfer
+(`envelope_transfer_le_via_adj`).  Across fibers it is not: a larger allocation can raise
+`v (q θ) θ` as well.  In the Myerson setting with `r = 0`, `T(r)` collects nothing, while a
+posted price `p > 0` has allocation `≥ r` and collects `p` from every type `θ ≥ p`.
 
 The proof is a single application of `Adjunction.homEquiv`; `hSurp` is read straight off the
 transposed morphism. -/
