@@ -57,6 +57,8 @@ assumed anyway.  See the design note on `adj_T_Q_impl`.
 * `MechDesign.masterTheorem_existence` — existence and uniqueness (Thm 4.5 i)
 * `MechDesign.masterTheorem_isomorphism_impl` — every BIC mechanism ≅ `T(q)` (Thm 4.5 ii)
 * `MechDesign.masterTheorem_transferInvariance` — transfer invariance (Thm 4.5 iii)
+* `MechDesign.transfer_sub_eq_rent_sub`, `MechDesign.taxSchedule_sub_eq_rent_sub` — without the
+  equal-rent hypothesis: transfers, and schedules, differ by the difference in rent
 
 ## References
 
@@ -1171,6 +1173,56 @@ theorem masterTheorem_transferInvariance_impl {A : Type*} [LinearOrder A]
   obtain ⟨i⟩ := mech_iso_of_sameAlloc_sameRent hθ_pos r hdiff m₁ m₂ hm₁ hm₂
     L₁ hvLip₁ L₂ hvLip₂ hV₀
   exact fun θ hθ => transfer_eq_of_iso i θ hθ
+
+/-- **Uniqueness of the transfer up to rent** — transfer invariance without a rent hypothesis.
+
+Two mechanisms with the same allocation rule charge transfers that differ by a constant, the
+difference between their boundary rents:
+
+  `t₁ θ - t₂ θ = V₂(θ_min) - V₁(θ_min)`.
+
+Equal rents give `masterTheorem_transferInvariance_impl`.  Like that theorem, and unlike
+`envelope_transfer_shift`, this needs **no single crossing**: it compares two mechanisms that are
+given, and does not mention `T(r)`.  The proof subtracts the two instances of the envelope
+formula `surplus_split`; the integral depends on `r` only, so it cancels. -/
+theorem transfer_sub_eq_rent_sub {A : Type*} [LinearOrder A]
+    {v : A → ℝ → ℝ} {θ_min : ℝ}
+    (hθ_pos : 0 < θ_min)
+    (r : MonotoneAlloc A)
+    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
+    (m₁ m₂ : ICIRMechanism A v θ_min)
+    (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
+    (L : NNReal)
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)) :
+    ∀ θ, θ_min ≤ θ →
+      m₁.mech.t θ - m₂.mech.t θ = surplus m₂ θ_min - surplus m₁ θ_min := by
+  intro θ hθ
+  have h₁ := surplus_split hθ_pos r hdiff m₁ hm₁ L (fun θ' => by rw [hm₁ θ']; exact hvLip θ') θ hθ
+  have h₂ := surplus_split hθ_pos r hdiff m₂ hm₂ L (fun θ' => by rw [hm₂ θ']; exact hvLip θ') θ hθ
+  have e₁ : surplus m₁ θ = v (r.q θ) θ - m₁.mech.t θ := by simp only [surplus, hm₁ θ]
+  have e₂ : surplus m₂ θ = v (r.q θ) θ - m₂.mech.t θ := by simp only [surplus, hm₂ θ]
+  linarith
+
+/-- **Uniqueness of the schedule up to rent.**  The same statement for the schedules that the
+taxation principle produces: on the allocations that `r` assigns, the schedules of two mechanisms
+with allocation rule `r` differ by the difference between their boundary rents.
+
+This joins the two classical results.  `taxationPrinciple_impl` says that a schedule exists for
+each mechanism; this theorem says how the schedules of different mechanisms are related. -/
+theorem taxSchedule_sub_eq_rent_sub {A : Type*} [LinearOrder A]
+    {v : A → ℝ → ℝ} {θ_min : ℝ}
+    (hθ_pos : 0 < θ_min)
+    (r : MonotoneAlloc A)
+    (hdiff : ∀ a : A, DifferentiableOn ℝ (v a) (Set.Ioi 0))
+    (m₁ m₂ : ICIRMechanism A v θ_min)
+    (hm₁ : m₁ ∈ MechWithAlloc r) (hm₂ : m₂ ∈ MechWithAlloc r)
+    (L : NNReal)
+    (hvLip : ∀ θ' : ℝ, LipschitzOnWith L (v (r.q θ')) (Set.Ici θ_min)) :
+    ∀ a ∈ r.q '' Set.Ici θ_min,
+      taxSchedule m₁ a - taxSchedule m₂ a = surplus m₂ θ_min - surplus m₁ θ_min := by
+  rintro a ⟨θ, hθ, rfl⟩
+  have h := transfer_sub_eq_rent_sub hθ_pos r hdiff m₁ m₂ hm₁ hm₂ L hvLip θ hθ
+  rwa [taxSchedule_apply m₁ hθ, taxSchedule_apply m₂ hθ, hm₁ θ, hm₂ θ] at h
 
 /-- **Expected-revenue form.**  Integrate `masterTheorem_transferInvariance_impl` against any
 finite measure on types.  The measure is arbitrary and carries no hypotheses — it plays no role
