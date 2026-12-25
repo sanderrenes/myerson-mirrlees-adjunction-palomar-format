@@ -127,7 +127,7 @@ corresponding `*_impl` declaration.
 Results 9–12 are elementary inequalities and use no category theory.
 
 Result 7 is the one advertised statement whose proof *consumes* the adjunction
-⟨1⟩: `T(r)` leaves the agent the least surplus — extracts the most revenue — at
+⟨1⟩: `T(r)` leaves the agent the least surplus at
 every type among BIC-IR mechanisms whose allocation dominates `r`, obtained by
 transposing the **Alloc**-morphism `r ⟶ Q(m)` (the bound `r.q ≤ q_m`) across
 `Hom_{MechR}(T r, m) ≅ Hom_{AllocR}(r, Q m)`.
@@ -302,9 +302,11 @@ statement. In these thin categories the hom-set bijection
 `r ⟶ Q m` in **AllocR** is just the pointwise bound `r.q ≤ q_m`. Transposing it
 yields a morphism `T(r) ⟶ m` whose surplus component is `V_{T(r)} ≤ V_m` on
 `[θ_min, ∞)` — for **every** regular admissible `m` whose allocation *dominates*
-`r`, not only for `q_m = r.q`. So `T(r)` is the pointwise surplus-minimal, hence
-revenue-maximal, point of the whole order-filter above `r`: it extracts the most
-revenue at every type among admissible mechanisms with allocation `≥ r`. This is
+`r`, not only for `q_m = r.q`. So `T(r)` is the pointwise surplus-minimal
+point of the whole order-filter above `r`. This does not make it revenue-maximal
+there: the transfer is `v (q θ) θ - V θ`, and a larger allocation can raise the
+first term too. Only within one fiber, where that term is fixed, does least
+surplus mean largest transfer. This is
 `Tmech_surplus_le_of_alloc_le` (`MasterTheorem.lean`), proved by one application
 of `Adjunction.homEquiv` — advertised as result ⟨7⟩,
 `masterTheorem_rentExtraction`, the only one of the eight whose proof consumes
@@ -319,7 +321,7 @@ invertible.
 |---|---|---|
 | `t` factors through `q` (`taxSchedule`) | fibers of `q`, one object | IC |
 | fiber of `Q` over `r` is a rent-family (`T_initial`, `mechIso_of_sameAlloc_sameRent`) | objects with `Q m = r` | IC + envelope theorem |
-| `T(r)` is revenue-maximal above `r` (`Tmech_surplus_le_of_alloc_le`) | objects with `r.q ≤ q_m` | the row above, via `adj_T_Q` |
+| `T(r)` is surplus-minimal above `r` (`Tmech_surplus_le_of_alloc_le`) | objects with `r.q ≤ q_m` | the row above, via `adj_T_Q` |
 | `AllocR ≌ Mech₀` (`equivAllocMech₀`) | all normalised objects | the rent-family row, plus normalisation |
 
 ---

@@ -130,7 +130,7 @@ status:
   main_results:
     - "Adjunction T ⊣ Q between categories Mech and Alloc"
     - "Master Theorem: existence, uniqueness, and characterization of BIC-IR mechanisms"
-    - "Rent extraction: T(r) is surplus-minimal / revenue-maximal among admissible mechanisms whose allocation dominates r"
+    - "Rent extraction: T(r) is surplus-minimal among admissible mechanisms whose allocation dominates r"
     - "Revenue Equivalence Theorem (Myerson)"
     - "Taxation Principle (Mirrlees)"
 
@@ -185,7 +185,7 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: >-
-        Cross-fiber form: T(r) leaves the least surplus (extracts the most revenue) at
+        Cross-fiber form: T(r) leaves the least surplus at
         every type among BIC-IR mechanisms whose allocation dominates r; proved by
         consuming the adjunction adj_T_Q
 

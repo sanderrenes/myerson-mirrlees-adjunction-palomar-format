@@ -121,11 +121,12 @@ theorem masterTheorem_transferInvariance {A : Type*} [LinearOrder A]
     ∀ θ, θ_min ≤ θ → m₁.mech.t θ = m₂.mech.t θ :=
   sorry
 
-/-- **Rent extraction / pointwise revenue maximality** (Corollary 4.4, cross-fiber form):
+/-- **Rent extraction / pointwise surplus minimality** (Corollary 4.4, cross-fiber form):
 fix a monotone allocation `r`.  Among **all** BIC-IR mechanisms whose allocation rule
 dominates `r` pointwise, the zero-rent mechanism `T(r)` leaves the agent the least surplus
-at every physical type — equivalently, in the fiber where the allocations agree, it charges
-the largest transfer at every physical type.
+at every physical type.  In the fiber where the allocations agree, this is equivalent to
+charging the largest transfer at every physical type; across fibers it is not, because a
+larger allocation can also raise the value term `v (q θ) θ`.
 
 Fiberwise (`q_m = r.q`) this is the surplus component of the initial morphism `T(r) ⟶ m`.
 The statement here is stronger: it holds across the whole order-filter `r.q ≤ q_m`, and that
